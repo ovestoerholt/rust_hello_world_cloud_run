@@ -36,9 +36,24 @@ async fn main() {
         .expect("PORT must be a valid number");
 
     let addr = format!("0.0.0.0:{}", port);
-    println!("Server running on {}", addr);
+    println!("Server starting on {}", addr);
 
     // Run the server
-    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    let listener = match tokio::net::TcpListener::bind(&addr).await {
+        Ok(listener) => {
+            println!("Successfully bound to {}", addr);
+            listener
+        }
+        Err(e) => {
+            eprintln!("Failed to bind to {}: {}", addr, e);
+            std::process::exit(1);
+        }
+    };
+
+    println!("Server running on {}", addr);
+
+    if let Err(e) = axum::serve(listener, app).await {
+        eprintln!("Server error: {}", e);
+        std::process::exit(1);
+    }
 }
